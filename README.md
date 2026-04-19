@@ -1,59 +1,85 @@
-# NgCrm
+# ng-crm
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.7.
+A lightweight CRM frontend built with **Angular 21** showcasing modern Angular architecture patterns — signals, lazy routing, scoped styles, and a clean service layer.
 
-## Development server
+---
 
-To start a local development server, run:
+## Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Angular 21 |
+| Language | TypeScript 5.9 |
+| State | Angular Signals |
+| HTTP | HttpClient + RxJS `shareReplay` |
+| Styling | Component-scoped CSS |
+| Build | Angular CLI / esbuild |
+| Tests | Vitest |
+
+---
+
+## Architecture Highlights
+
+**Lazy-loaded routes** — each page is a standalone component loaded on demand, keeping the initial bundle small.
+
+```
+src/app/
+├── models/          # Typed interfaces (Product, ...)
+├── services/        # HTTP + caching layer (ProductService)
+├── pages/
+│   ├── page1/       # Products page
+│   └── page2/
+└── app.routes.ts    # Lazy route definitions
+```
+
+**Service-layer caching** — `shareReplay(1)` ensures the API is called once across the entire app lifetime, regardless of how many components subscribe.
+
+```ts
+private products$ = this.http
+  .get<Product[]>('https://fakestoreapi.com/products')
+  .pipe(shareReplay(1));
+```
+
+**Signals over RxJS in components** — components hold state in `signal<T>()` for simple, synchronous reactivity without subscription management.
+
+```ts
+products = signal<Product[]>([]);
+
+ngOnInit() {
+  this.productService.getProducts()
+    .subscribe(data => this.products.set(data));
+}
+```
+
+**Scoped CSS** — every component has its own `.css` file. Angular's view encapsulation prevents style leakage without any CSS-in-JS overhead.
+
+---
+
+## Getting Started
 
 ```bash
+git clone https://github.com/your-username/ng-crm.git
+cd ng-crm
+npm install
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open [http://localhost:4200](http://localhost:4200).
 
-## Code scaffolding
+---
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Scripts
 
 ```bash
-ng generate --help
+ng serve       # Dev server with HMR
+ng build       # Production build (output: dist/)
+ng test        # Unit tests via Vitest
 ```
 
-## Building
+---
 
-To build the project run:
+## Design Decisions
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- **No NgModules** — fully standalone components throughout, aligning with Angular's modern best practices
+- **`inject()` over constructor injection** — cleaner, works in more contexts (guards, factory functions)
+- **Models in `/models`** — interfaces are decoupled from components so they can be shared across the app without circular dependencies
